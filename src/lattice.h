@@ -1,5 +1,5 @@
-#ifndef FREELIST_MALLOC_H
-#define FREELIST_MALLOC_H
+#ifndef LATTICE_MALLOC_H
+#define LATTICE_MALLOC_H
 
 #include <stddef.h>
 
@@ -11,10 +11,10 @@ typedef struct header_t {
     size_t magic;
 } header_t;
 
-void *my_malloc(size_t size);
-void my_free(void *pointer);
-void *my_calloc(size_t count, size_t size);
-void *my_realloc(void *pointer, size_t new_size);
+void *lattice_malloc(size_t size);
+void lattice_free(void *pointer);
+void *lattice_calloc(size_t count, size_t size);
+void *lattice_realloc(void *pointer, size_t new_size);
 
 void print_heap(void);
 
