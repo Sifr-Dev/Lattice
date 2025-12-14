@@ -1,4 +1,4 @@
-#include "malloc.h"
+#include "lattice.h"
 
 #include <assert.h>
 #include <inttypes.h>
@@ -93,13 +93,13 @@ static void run_seed(uint64_t seed)
             if (slot->pointer == NULL) {
                 slot->size = random_size(&random_state, MAX_PAYLOAD) + 1U;
                 slot->generation = operation + 1U;
-                slot->pointer = my_malloc(slot->size);
+                slot->pointer = lattice_malloc(slot->size);
                 assert(slot->pointer != NULL);
                 fill_slot(slot, slot_index);
             }
         } else if (choice < 55U) {
             if (slot->pointer != NULL) {
-                my_free(slot->pointer);
+                lattice_free(slot->pointer);
                 slot->pointer = NULL;
                 slot->size = 0U;
             }
@@ -109,7 +109,7 @@ static void run_seed(uint64_t seed)
                 size_t element_size = random_size(&random_state, 31U) + 1U;
 
                 slot->size = count * element_size;
-                slot->pointer = my_calloc(count, element_size);
+                slot->pointer = lattice_calloc(count, element_size);
                 assert(slot->pointer != NULL);
                 for (size_t index = 0U; index < slot->size; ++index) {
                     assert(((unsigned char *)slot->pointer)[index] == 0U);
@@ -121,7 +121,7 @@ static void run_seed(uint64_t seed)
             if (slot->pointer != NULL) {
                 size_t old_size = slot->size;
                 size_t new_size = random_size(&random_state, MAX_PAYLOAD) + 1U;
-                void *new_pointer = my_realloc(slot->pointer, new_size);
+                void *new_pointer = lattice_realloc(slot->pointer, new_size);
 
                 assert(new_pointer != NULL);
                 slot->pointer = new_pointer;
@@ -144,7 +144,7 @@ static void run_seed(uint64_t seed)
     for (size_t index = 0U; index < SLOT_COUNT; ++index) {
         if (slots[index].pointer != NULL) {
             check_slot(&slots[index]);
-            my_free(slots[index].pointer);
+            lattice_free(slots[index].pointer);
             slots[index].pointer = NULL;
         }
     }

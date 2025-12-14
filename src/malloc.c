@@ -1,4 +1,4 @@
-#include "malloc.h"
+#include "lattice.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -11,8 +11,8 @@
 
 #define ALIGNMENT ((size_t)_Alignof(max_align_t))
 #define MIN_BLOCK_SIZE (sizeof(header_t) + ALIGNMENT)
-#define MAGIC_USED ((size_t)UINT64_C(0x534946522d5501))
-#define MAGIC_FREE ((size_t)UINT64_C(0x534946522d4601))
+#define MAGIC_USED ((size_t)UINT64_C(0x4c4154542d5501))
+#define MAGIC_FREE ((size_t)UINT64_C(0x4c4154542d4601))
 
 _Static_assert(sizeof(header_t) % ALIGNMENT == 0,
                "header size must preserve max_align_t alignment");
@@ -96,7 +96,7 @@ static int block_is_valid(const header_t *block)
 static void require_valid_block(const header_t *block)
 {
     if (!block_is_valid(block)) {
-        corruption_abort("freelist: corrupt or inconsistent block metadata");
+        corruption_abort("lattice: corrupt or inconsistent block metadata");
     }
 }
 
@@ -154,7 +154,7 @@ static header_t *find_owner(const void *pointer, header_t **previous)
         prior = current;
         current = current->next;
     }
-    corruption_abort("freelist: pointer was not allocated by this allocator");
+    corruption_abort("lattice: pointer was not allocated by this allocator");
     return NULL;
 }
 
@@ -209,7 +209,7 @@ static void split_block(header_t *block, size_t needed)
     }
 }
 
-void *my_malloc(size_t size)
+void *lattice_malloc(size_t size)
 {
     size_t needed;
     header_t *block;
@@ -268,7 +268,7 @@ void *my_malloc(size_t size)
     return (unsigned char *)block + sizeof(*block);
 }
 
-void my_free(void *pointer)
+void lattice_free(void *pointer)
 {
     header_t *previous;
     header_t *block;
@@ -279,9 +279,9 @@ void my_free(void *pointer)
 
     pthread_mutex_lock(&global_malloc_lock);
     block = owner_for_operation(pointer, &previous,
-                                "freelist: invalid or unaligned free");
+                                "lattice: invalid or unaligned free");
     if (block->magic == MAGIC_FREE) {
-        corruption_abort("freelist: double free detected");
+        corruption_abort("lattice: double free detected");
     }
 
     block->magic = MAGIC_FREE;
@@ -298,7 +298,7 @@ void my_free(void *pointer)
     pthread_mutex_unlock(&global_malloc_lock);
 }
 
-void *my_calloc(size_t count, size_t size)
+void *lattice_calloc(size_t count, size_t size)
 {
     size_t total;
     void *pointer;
@@ -308,14 +308,14 @@ void *my_calloc(size_t count, size_t size)
         return NULL;
     }
     total = count * size;
-    pointer = my_malloc(total);
+    pointer = lattice_malloc(total);
     if (pointer != NULL) {
         memset(pointer, 0, total);
     }
     return pointer;
 }
 
-void *my_realloc(void *pointer, size_t new_size)
+void *lattice_realloc(void *pointer, size_t new_size)
 {
     size_t needed;
     size_t old_requested;
@@ -323,10 +323,10 @@ void *my_realloc(void *pointer, size_t new_size)
     void *replacement;
 
     if (pointer == NULL) {
-        return my_malloc(new_size);
+        return lattice_malloc(new_size);
     }
     if (new_size == 0U) {
-        my_free(pointer);
+        lattice_free(pointer);
         return NULL;
     }
     if (!block_size_for(new_size, &needed)) {
@@ -336,9 +336,9 @@ void *my_realloc(void *pointer, size_t new_size)
 
     pthread_mutex_lock(&global_malloc_lock);
     block = owner_for_operation(pointer, NULL,
-                                "freelist: invalid or unaligned realloc");
+                                "lattice: invalid or unaligned realloc");
     if (block->magic == MAGIC_FREE) {
-        corruption_abort("freelist: realloc of freed pointer");
+        corruption_abort("lattice: realloc of freed pointer");
     }
     old_requested = block->requested;
 
@@ -369,13 +369,13 @@ void *my_realloc(void *pointer, size_t new_size)
     pthread_mutex_unlock(&global_malloc_lock);
 
     /* As with realloc(3), the caller must not race another operation on ptr. */
-    replacement = my_malloc(new_size);
+    replacement = lattice_malloc(new_size);
     if (replacement == NULL) {
         return NULL;
     }
     memcpy(replacement, pointer,
            old_requested < new_size ? old_requested : new_size);
-    my_free(pointer);
+    lattice_free(pointer);
     return replacement;
 }
 
