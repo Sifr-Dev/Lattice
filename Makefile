@@ -12,7 +12,7 @@ TSAN_FLAGS := -fsanitize=thread -fno-omit-frame-pointer
 
 TESTS := test_malloc test_invariants test_model test_threads test_corruption stress_test
 TSAN_TESTS := test_malloc test_invariants test_model test_threads stress_test
-LIB := build/libfreelist.a
+LIB := build/liblattice.a
 PREFIX ?= /usr/local
 DESTDIR ?=
 AR ?= ar
@@ -26,7 +26,7 @@ TSAN_BINS := $(addprefix build/tsan/,$(TSAN_TESTS))
 
 all: $(BINS) $(LIB)
 
-build/malloc.o: src/malloc.c src/malloc.h
+build/malloc.o: src/malloc.c src/lattice.h
 	@mkdir -p $(@D)
 	$(CC) $(COMMON_FLAGS) -c src/malloc.c -o $@
 
@@ -34,19 +34,19 @@ $(LIB): build/malloc.o
 	$(AR) $(ARFLAGS) $@ $<
 	$(RANLIB) $@
 
-build/%: src/malloc.c src/%.c src/malloc.h
+build/%: src/malloc.c src/%.c src/lattice.h
 	@mkdir -p $(@D)
 	$(CC) $(COMMON_FLAGS) src/malloc.c src/$*.c $(LDFLAGS) -o $@
 
-build/asan/%: src/malloc.c src/%.c src/malloc.h
+build/asan/%: src/malloc.c src/%.c src/lattice.h
 	@mkdir -p $(@D)
 	$(CC) $(COMMON_FLAGS) $(ASAN_FLAGS) src/malloc.c src/$*.c $(LDFLAGS) $(ASAN_FLAGS) -o $@
 
-build/ubsan/%: src/malloc.c src/%.c src/malloc.h
+build/ubsan/%: src/malloc.c src/%.c src/lattice.h
 	@mkdir -p $(@D)
 	$(CC) $(COMMON_FLAGS) $(UBSAN_FLAGS) src/malloc.c src/$*.c $(LDFLAGS) $(UBSAN_FLAGS) -o $@
 
-build/tsan/%: src/malloc.c src/%.c src/malloc.h
+build/tsan/%: src/malloc.c src/%.c src/lattice.h
 	@mkdir -p $(@D)
 	$(CC) $(COMMON_FLAGS) $(TSAN_FLAGS) src/malloc.c src/$*.c $(LDFLAGS) $(TSAN_FLAGS) -o $@
 
@@ -81,13 +81,13 @@ invariant: build/test_invariants
 	./build/test_invariants
 
 install: $(LIB)
-	$(INSTALL) -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include $(DESTDIR)$(PREFIX)/share/licenses/freelist
-	$(INSTALL) -m644 $(LIB) $(DESTDIR)$(PREFIX)/lib/libfreelist.a
-	$(INSTALL) -m644 src/malloc.h $(DESTDIR)$(PREFIX)/include/freelist.h
-	$(INSTALL) -m644 LICENSE $(DESTDIR)$(PREFIX)/share/licenses/freelist/LICENSE
+	$(INSTALL) -d $(DESTDIR)$(PREFIX)/lib $(DESTDIR)$(PREFIX)/include $(DESTDIR)$(PREFIX)/share/licenses/lattice
+	$(INSTALL) -m644 $(LIB) $(DESTDIR)$(PREFIX)/lib/liblattice.a
+	$(INSTALL) -m644 src/lattice.h $(DESTDIR)$(PREFIX)/include/lattice.h
+	$(INSTALL) -m644 LICENSE $(DESTDIR)$(PREFIX)/share/licenses/lattice/LICENSE
 
 uninstall:
-	rm -f $(DESTDIR)$(PREFIX)/lib/libfreelist.a $(DESTDIR)$(PREFIX)/include/freelist.h $(DESTDIR)$(PREFIX)/share/licenses/freelist/LICENSE
+	rm -f $(DESTDIR)$(PREFIX)/lib/liblattice.a $(DESTDIR)$(PREFIX)/include/lattice.h $(DESTDIR)$(PREFIX)/share/licenses/lattice/LICENSE
 
 clean:
 	rm -rf build

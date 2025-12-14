@@ -1,4 +1,4 @@
-#include "malloc.h"
+#include "lattice.h"
 
 #include <assert.h>
 #include <errno.h>
@@ -17,7 +17,7 @@ static void test_alignment_and_coalescing(void)
     void *pointers[257];
 
     for (size_t size = 1U; size <= 257U; ++size) {
-        pointers[size - 1U] = my_malloc(size);
+        pointers[size - 1U] = lattice_malloc(size);
         assert(pointers[size - 1U] != NULL);
         assert((uintptr_t)pointers[size - 1U] %
                (size_t)_Alignof(max_align_t) == 0U);
@@ -25,11 +25,11 @@ static void test_alignment_and_coalescing(void)
         assert(debug_validate_heap() == 0);
     }
     for (size_t index = 0U; index < 257U; index += 2U) {
-        my_free(pointers[index]);
+        lattice_free(pointers[index]);
         pointers[index] = NULL;
     }
     for (size_t index = 1U; index < 257U; index += 2U) {
-        my_free(pointers[index]);
+        lattice_free(pointers[index]);
         pointers[index] = NULL;
     }
     assert(debug_validate_heap() == 0);
@@ -40,61 +40,61 @@ static void test_zero_and_overflow(void)
 {
     void *pointer;
 
-    my_free(NULL);
+    lattice_free(NULL);
     errno = 0;
-    assert(my_malloc(0U) == NULL);
+    assert(lattice_malloc(0U) == NULL);
     assert(errno == 0);
-    assert(my_calloc(0U, 64U) == NULL);
-    assert(my_calloc(64U, 0U) == NULL);
-    assert(my_realloc(NULL, 0U) == NULL);
+    assert(lattice_calloc(0U, 64U) == NULL);
+    assert(lattice_calloc(64U, 0U) == NULL);
+    assert(lattice_realloc(NULL, 0U) == NULL);
 
     errno = 0;
-    assert(my_malloc(SIZE_MAX) == NULL);
+    assert(lattice_malloc(SIZE_MAX) == NULL);
     assert(errno == ENOMEM);
     errno = 0;
-    assert(my_malloc(SIZE_MAX - 7U) == NULL);
+    assert(lattice_malloc(SIZE_MAX - 7U) == NULL);
     assert(errno == ENOMEM);
     errno = 0;
-    assert(my_calloc(SIZE_MAX / 4U + 1U, 4U) == NULL);
+    assert(lattice_calloc(SIZE_MAX / 4U + 1U, 4U) == NULL);
     assert(errno == ENOMEM);
     errno = 0;
-    assert(my_calloc(SIZE_MAX, 2U) == NULL);
+    assert(lattice_calloc(SIZE_MAX, 2U) == NULL);
     assert(errno == ENOMEM);
 
-    pointer = my_malloc(64U);
+    pointer = lattice_malloc(64U);
     assert(pointer != NULL);
     memset(pointer, 0x5a, 64U);
     errno = 0;
-    assert(my_realloc(pointer, SIZE_MAX) == NULL);
+    assert(lattice_realloc(pointer, SIZE_MAX) == NULL);
     assert(errno == ENOMEM);
     for (size_t index = 0U; index < 64U; ++index) {
         assert(((unsigned char *)pointer)[index] == 0x5aU);
     }
-    my_free(pointer);
+    lattice_free(pointer);
     printf("zero sizes and checked size arithmetic: PASS\n");
 }
 
 static void test_calloc_and_reuse(void)
 {
-    void *first = my_malloc(257U);
+    void *first = lattice_malloc(257U);
     unsigned char *zeroed;
 
     assert(first != NULL);
     memset(first, 0xff, 257U);
-    my_free(first);
-    zeroed = my_calloc(31U, 7U);
+    lattice_free(first);
+    zeroed = lattice_calloc(31U, 7U);
     assert(zeroed == first);
     for (size_t index = 0U; index < 31U * 7U; ++index) {
         assert(zeroed[index] == 0U);
     }
-    my_free(zeroed);
+    lattice_free(zeroed);
     printf("calloc zeroes reused payload and rejects overflow: PASS\n");
 }
 
 static void test_realloc_paths(void)
 {
-    unsigned char *left = my_malloc(128U);
-    void *right = my_malloc(128U);
+    unsigned char *left = lattice_malloc(128U);
+    void *right = lattice_malloc(128U);
     unsigned char *grown;
     header_t *left_header;
     size_t combined_size;
@@ -103,11 +103,11 @@ static void test_realloc_paths(void)
     for (size_t index = 0U; index < 128U; ++index) {
         left[index] = (unsigned char)(index ^ 0xa5U);
     }
-    my_free(right);
+    lattice_free(right);
 
     /* Growth into a free successor used to copy the whole old block (160
      * bytes for a 128-byte request), reading past the initialized payload. */
-    grown = my_realloc(left, 160U);
+    grown = lattice_realloc(left, 160U);
     assert(grown == left);
     assert(header_for(grown)->requested == 160U);
     for (size_t index = 0U; index < 128U; ++index) {
@@ -117,12 +117,12 @@ static void test_realloc_paths(void)
         grown[index] = (unsigned char)index;
     }
 
-    right = my_malloc(128U);
+    right = lattice_malloc(128U);
     assert(right != NULL);
-    my_free(right);
+    lattice_free(right);
     left_header = header_for(grown);
     combined_size = left_header->size + left_header->next->size;
-    grown = my_realloc(grown, 64U);
+    grown = lattice_realloc(grown, 64U);
     assert(grown == left);
     assert(header_for(grown)->requested == 64U);
     assert(header_for(grown)->next->requested == 0U);
@@ -132,26 +132,26 @@ static void test_realloc_paths(void)
         assert(grown[index] == (unsigned char)(index ^ 0xa5U));
     }
     assert(debug_validate_heap() == 0);
-    my_free(grown);
+    lattice_free(grown);
     printf("realloc exact payload copy, in-place growth, shrink/coalesce: PASS\n");
 
-    left = my_malloc(96U);
+    left = lattice_malloc(96U);
     assert(left != NULL);
     for (size_t index = 0U; index < 96U; ++index) {
         left[index] = (unsigned char)(index + 1U);
     }
-    grown = my_realloc(left, 16384U);
+    grown = lattice_realloc(left, 16384U);
     assert(grown != NULL);
     for (size_t index = 0U; index < 96U; ++index) {
         assert(grown[index] == (unsigned char)(index + 1U));
     }
-    my_free(grown);
+    lattice_free(grown);
     printf("realloc moving growth preserves exactly the old request: PASS\n");
 }
 
 static void test_sbrk_discontinuity(void)
 {
-    void *first = my_malloc(64U);
+    void *first = lattice_malloc(64U);
     void *gap;
     size_t managed_span;
     long page_size = sysconf(_SC_PAGESIZE);
@@ -168,31 +168,31 @@ static void test_sbrk_discontinuity(void)
     memset(gap, 0, (size_t)page_size);
     errno = 0;
     /* Exceed every existing free block, forcing the guarded growth path. */
-    assert(my_malloc(managed_span * 2U) == NULL);
+    assert(lattice_malloc(managed_span * 2U) == NULL);
     assert(errno == ENOTSUP);
-    my_free(first);
+    lattice_free(first);
     printf("external sbrk discontinuity rejected without false links: PASS\n");
 }
 
 static void test_split_and_zero_semantics(void)
 {
-    void *first = my_malloc(512U);
-    void *second = my_malloc(64U);
+    void *first = lattice_malloc(512U);
+    void *second = lattice_malloc(64U);
     void *split;
     void *null_allocation;
 
     assert(first != NULL && second != NULL);
-    my_free(first);
-    split = my_malloc(64U);
+    lattice_free(first);
+    split = lattice_malloc(64U);
     assert(split == first);
     assert(header_for(split)->size < 512U + sizeof(header_t));
     assert(debug_validate_heap() == 0);
-    my_free(split);
-    my_free(second);
+    lattice_free(split);
+    lattice_free(second);
 
-    null_allocation = my_realloc(NULL, 33U);
+    null_allocation = lattice_realloc(NULL, 33U);
     assert(null_allocation != NULL);
-    assert(my_realloc(null_allocation, 0U) == NULL);
+    assert(lattice_realloc(null_allocation, 0U) == NULL);
     assert(debug_validate_heap() == 0);
     printf("splitting and realloc NULL/zero semantics: PASS\n");
 }

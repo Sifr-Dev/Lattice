@@ -1,4 +1,4 @@
-#include "malloc.h"
+#include "lattice.h"
 
 #include <assert.h>
 #include <signal.h>
@@ -20,49 +20,49 @@ static header_t *header_for(void *pointer)
 
 static void allocate_pair(void **left, void **right)
 {
-    *left = my_malloc(128U);
-    *right = my_malloc(256U);
+    *left = lattice_malloc(128U);
+    *right = lattice_malloc(256U);
     assert(*left != NULL && *right != NULL);
 }
 
 static void double_free(void)
 {
-    void *pointer = my_malloc(64U);
+    void *pointer = lattice_malloc(64U);
 
     assert(pointer != NULL);
-    my_free(pointer);
-    my_free(pointer);
+    lattice_free(pointer);
+    lattice_free(pointer);
 }
 
 static void realloc_freed(void)
 {
-    void *pointer = my_malloc(64U);
+    void *pointer = lattice_malloc(64U);
 
     assert(pointer != NULL);
-    my_free(pointer);
-    (void)my_realloc(pointer, 128U);
+    lattice_free(pointer);
+    (void)lattice_realloc(pointer, 128U);
 }
 
 static void interior_free(void)
 {
-    void *pointer = my_malloc(64U);
+    void *pointer = lattice_malloc(64U);
 
     assert(pointer != NULL);
-    my_free((unsigned char *)pointer + 1U);
+    lattice_free((unsigned char *)pointer + 1U);
 }
 
 static void foreign_free(void)
 {
-    my_free(&foreign_object);
+    lattice_free(&foreign_object);
 }
 
 static void bad_magic(void)
 {
-    void *pointer = my_malloc(64U);
+    void *pointer = lattice_malloc(64U);
 
     assert(pointer != NULL);
     header_for(pointer)->magic ^= (size_t)1U;
-    my_free(pointer);
+    lattice_free(pointer);
 }
 
 static void bad_size(void)
@@ -72,7 +72,7 @@ static void bad_size(void)
 
     allocate_pair(&left, &right);
     header_for(left)->size += (size_t)_Alignof(max_align_t);
-    my_free(left);
+    lattice_free(left);
 }
 
 static void bad_next(void)
@@ -82,25 +82,25 @@ static void bad_next(void)
 
     allocate_pair(&left, &right);
     header_for(left)->next = (header_t *)(uintptr_t)1U;
-    my_free(left);
+    lattice_free(left);
 }
 
 static void bad_requested_size(void)
 {
-    void *pointer = my_malloc(64U);
+    void *pointer = lattice_malloc(64U);
 
     assert(pointer != NULL);
     header_for(pointer)->requested = SIZE_MAX;
-    (void)my_realloc(pointer, 128U);
+    (void)lattice_realloc(pointer, 128U);
 }
 
 static void corrupt_before_malloc(void)
 {
-    void *pointer = my_malloc(64U);
+    void *pointer = lattice_malloc(64U);
 
     assert(pointer != NULL);
     header_for(pointer)->magic ^= (size_t)1U;
-    (void)my_malloc(32U);
+    (void)lattice_malloc(32U);
 }
 
 static void run_death_test(const char *name, corruption_fn function)

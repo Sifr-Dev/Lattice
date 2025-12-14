@@ -1,4 +1,4 @@
-#include "malloc.h"
+#include "lattice.h"
 
 #include <assert.h>
 #include <stddef.h>
@@ -22,17 +22,17 @@ static uint64_t next_random(uint64_t *state)
 
 int main(void)
 {
-    uint64_t random_state = UINT64_C(0x5349465253545245);
+    uint64_t random_state = UINT64_C(0x4c41545449434553);
     void *pointers[ALLOCATION_COUNT] = {NULL};
     size_t sizes[ALLOCATION_COUNT] = {0U};
 
     setvbuf(stdout, NULL, _IONBF, 0);
-    printf("Deterministic stress seed=0x5349465253545245\n");
+    printf("Deterministic stress seed=0x4c41545449434553\n");
 
     for (size_t index = 0U; index < ALLOCATION_COUNT; ++index) {
         size_t size = (size_t)(next_random(&random_state) % UINT64_C(256)) + 1U;
 
-        pointers[index] = my_malloc(size);
+        pointers[index] = lattice_malloc(size);
         assert(pointers[index] != NULL);
         sizes[index] = size;
         memset(pointers[index], (int)(index % 256U), size);
@@ -46,7 +46,7 @@ int main(void)
                 assert(((unsigned char *)pointers[index])[byte] ==
                        (unsigned char)(index % 256U));
             }
-            my_free(pointers[index]);
+            lattice_free(pointers[index]);
             pointers[index] = NULL;
         }
     }
@@ -54,7 +54,7 @@ int main(void)
         if (pointers[index] == NULL) {
             size_t size = (size_t)(next_random(&random_state) % UINT64_C(128)) + 1U;
 
-            pointers[index] = my_calloc(size, 1U);
+            pointers[index] = lattice_calloc(size, 1U);
             assert(pointers[index] != NULL);
             sizes[index] = size;
             for (size_t byte = 0U; byte < size; ++byte) {
@@ -68,7 +68,7 @@ int main(void)
             assert(((unsigned char *)pointers[index])[byte] ==
                    (unsigned char)(index % 256U));
         }
-        my_free(pointers[index]);
+        lattice_free(pointers[index]);
         if (index % 31U == 0U) {
             assert(debug_validate_heap() == 0);
         }

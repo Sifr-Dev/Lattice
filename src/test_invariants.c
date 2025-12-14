@@ -1,12 +1,12 @@
-#include "malloc.h"
+#include "lattice.h"
 
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <unistd.h>
 
-#define MAGIC_USED ((size_t)UINT64_C(0x534946522d5501))
-#define MAGIC_FREE ((size_t)UINT64_C(0x534946522d4601))
+#define MAGIC_USED ((size_t)UINT64_C(0x4c4154542d5501))
+#define MAGIC_FREE ((size_t)UINT64_C(0x4c4154542d4601))
 
 static void check_raw_heap(void)
 {
@@ -53,35 +53,35 @@ int main(void)
 
     setvbuf(stdout, NULL, _IONBF, 0);
     for (size_t index = 0U; index < 64U; ++index) {
-        pointers[index] = my_malloc(index + 1U);
+        pointers[index] = lattice_malloc(index + 1U);
         assert(pointers[index] != NULL);
         check_raw_heap();
     }
     for (size_t index = 0U; index < 64U; index += 2U) {
-        my_free(pointers[index]);
+        lattice_free(pointers[index]);
         pointers[index] = NULL;
         check_raw_heap();
     }
     for (size_t index = 1U; index < 64U; index += 2U) {
-        my_free(pointers[index]);
+        lattice_free(pointers[index]);
         pointers[index] = NULL;
         check_raw_heap();
     }
 
-    grow = my_malloc(4096U);
+    grow = lattice_malloc(4096U);
     assert(grow != NULL);
-    grow = my_realloc(grow, 128U);
-    assert(grow != NULL);
-    check_raw_heap();
-    grow = my_realloc(grow, 8192U);
+    grow = lattice_realloc(grow, 128U);
     assert(grow != NULL);
     check_raw_heap();
-    my_free(grow);
+    grow = lattice_realloc(grow, 8192U);
+    assert(grow != NULL);
+    check_raw_heap();
+    lattice_free(grow);
 
-    grow = my_calloc(100U, 4U);
+    grow = lattice_calloc(100U, 4U);
     assert(grow != NULL);
     check_raw_heap();
-    my_free(grow);
+    lattice_free(grow);
     check_raw_heap();
     printf("raw and synchronized invariants after each transition: PASS\n");
     return 0;

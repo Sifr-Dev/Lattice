@@ -3,12 +3,12 @@
 **A study of a free-list allocator in C11 — explicitly not production software.**
 
 [![C](https://img.shields.io/badge/C-C11-00599c?style=for-the-badge&logo=c&logoColor=white&labelColor=1b1f27)](https://en.wikipedia.org/wiki/C11_(C_standard_revision))
-[![CI](https://github.com/Sifr-Dev/freelist/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/freelist/actions/workflows/ci.yml)
+[![CI](https://github.com/Sifr-Dev/Lattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Lattice/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/LICENSE-MIT-2ea043?style=for-the-badge&labelColor=1b1f27)](LICENSE)
 
-> The GitHub repository remains `Sifr-Dev/freelist`; Lattice is the project
-> name. The public allocation symbols (`my_malloc`, `my_free`, `my_calloc`,
-> `my_realloc`) and the installed header (`freelist.h`) are unchanged.
+> The library installs as `liblattice.a` behind the public header `lattice.h`,
+> and the allocation entry points are `lattice_malloc`, `lattice_free`,
+> `lattice_calloc` and `lattice_realloc`.
 
 ## What it is
 
@@ -25,7 +25,7 @@ library allocator.
   Proof: `src/malloc.c`; `make CC=gcc test` runs the unit suite.
 - **Aligned blocks and exact requested-size tracking**, with overflow checks
   and `ENOMEM`/`ENOTSUP` failure paths.
-  Proof: `src/malloc.c`, `src/malloc.h`,
+  Proof: `src/malloc.c`, `src/lattice.h`,
   `build/test_malloc` (`splitting and realloc NULL/zero semantics`).
 - **Raw and synchronized invariant checks** over the whole heap.
   Proof: `src/test_invariants.c`,
@@ -42,7 +42,7 @@ library allocator.
   requested size, and corruption during allocation.
   Proof: `src/test_corruption.c`, `build/test_corruption`.
 - **Static library and install target**, with an installed-consumer check.
-  Proof: `make` builds `build/libfreelist.a`; `tests/install-check.sh`.
+  Proof: `make` builds `build/liblattice.a`; `tests/install-check.sh`.
 - **Sanitizer targets** for AddressSanitizer, UndefinedBehaviorSanitizer and
   optional ThreadSanitizer.
   Proof: `make asan`, `make ubsan`, `make tsan` in the `Makefile`.
@@ -53,8 +53,8 @@ Requirements: a C11 compiler, POSIX threads, `fork`/`waitpid` for the
 corruption tests, and GNU Make.
 
 ```sh
-git clone https://github.com/Sifr-Dev/freelist.git
-cd freelist
+git clone https://github.com/Sifr-Dev/Lattice.git
+cd Lattice
 make clean
 make CC=gcc all
 make CC=gcc test
@@ -78,7 +78,7 @@ make DESTDIR=/tmp/lattice-package PREFIX=/usr install
 sh tests/install-check.sh
 ```
 
-The installed header is `freelist.h`; the allocation symbols remain `my_*`.
+The installed header is `lattice.h`; the allocation symbols are `lattice_*`.
 `make uninstall` removes the installed archive, header and licence.
 
 ## Verification
@@ -100,8 +100,8 @@ UndefinedBehaviorSanitizer). ThreadSanitizer was not run in this pass.
 ## Architecture
 
 ```text
-src/malloc.c        allocator implementation and public my_* API
-src/malloc.h        installed public header
+src/malloc.c        allocator implementation and public lattice_* API
+src/lattice.h       installed public header
 src/test_malloc.c   unit and API-semantics tests
 src/test_invariants.c  raw and synchronized heap invariants
 src/test_model.c    randomized differential model
