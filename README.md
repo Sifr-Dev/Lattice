@@ -1,3 +1,7 @@
+<div align="center">
+
+<img src="assets/negative-mark.svg" alt="Negative" width="64">
+
 # Lattice
 
 **A study of a free-list allocator in C11 — explicitly not production software.**
@@ -5,6 +9,10 @@
 [![C](https://img.shields.io/badge/C-C11-00599c?style=for-the-badge&logo=c&logoColor=white&labelColor=1b1f27)](https://en.wikipedia.org/wiki/C11_(C_standard_revision))
 [![CI](https://github.com/Sifr-Dev/Lattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Lattice/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/LICENSE-MIT-2ea043?style=for-the-badge&labelColor=1b1f27)](LICENSE)
+
+[English](README.md) | [العربية](README.ar.md)
+
+</div>
 
 > The library installs as `liblattice.a` behind the public header `lattice.h`,
 > and the allocation entry points are `lattice_malloc`, `lattice_free`,
