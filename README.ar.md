@@ -313,3 +313,5 @@ ThreadSanitizer في هذه الجولة.
 ## الترخيص
 
 MIT؛ راجع [LICENSE](LICENSE).
+
+</div>
