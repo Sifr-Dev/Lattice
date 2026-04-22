@@ -261,9 +261,15 @@ make CC=clang sanitize
 </div>
 
 ```sh
-make stress       # build/stress_test فقط
-make invariant    # build/test_invariants فقط
-make tsan         # يتطلب دعم ThreadSanitizer على المنصة
+make stress
+make invariant
+make tsan
+```
+
+```text
+make stress       build/stress_test فقط
+make invariant    build/test_invariants فقط
+make tsan         يتطلب دعم ThreadSanitizer على المنصة
 ```
 
 <div dir="rtl">
