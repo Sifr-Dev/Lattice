@@ -73,8 +73,8 @@ three deterministic model seeds with 12,000 operations each, the eight-thread
 concurrency stress, nine corruption cases requiring `SIGABRT`, and the
 deterministic 1,000-block stress test. `make CC=clang sanitize` also passed with
 Clang 23.1.5 (AddressSanitizer with leak checking and UndefinedBehaviorSanitizer).
-ThreadSanitizer was not run in this pass. The per-test detail and the
-architecture are in [docs/ENGINEERING.md](docs/ENGINEERING.md).
+The per-test detail and the architecture are in
+[docs/ENGINEERING.md](docs/ENGINEERING.md).
 
 ## Benchmarks
 
