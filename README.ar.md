@@ -293,8 +293,8 @@ $ sh tests/install-check.sh    نجاح
 
 <div dir="rtl">
 
-نجح بناء واختبار Clang أيضًا في جولة سابقة (Clang 23.1.5)، ولم يُشغَّل
-ThreadSanitizer في هذه الجولة. وخريطة كل بند مقابل شيفرته واختباره، والبنية، في
+نجح بناء واختبار Clang أيضًا في جولة سابقة (Clang 23.1.5). وخريطة كل بند مقابل
+شيفرته واختباره، والبنية، في
 [docs/ENGINEERING.md](docs/ENGINEERING.md) (بالإنجليزية)، وبناء أدوات التعقيم
 والتثبيت في [docs/BUILDING.md](docs/BUILDING.md).
 
