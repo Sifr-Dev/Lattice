@@ -2,7 +2,7 @@
 
 # Lattice
 
-**دراسة تعليمية لمُخصِّص ذاكرة يعتمد على قائمة الكتل الحرة في C11 — وليس برنامجًا جاهزًا للإنتاج.**
+**دراسة تعليمية لمُخصِّص ذاكرة يعتمد على قائمة الكتل الحرة في C11، وليست برنامجًا جاهزًا للإنتاج.**
 
 <p>
   <img alt="C11" src="https://img.shields.io/badge/C-C11-00599c?style=for-the-badge&logo=c&logoColor=white&labelColor=1b1f27">
@@ -31,7 +31,7 @@ Lattice مُخصِّص ذاكرة تعليمي من عائلة `malloc`: يبن�
 > التخصيص هي `lattice_malloc` و`lattice_free` و`lattice_calloc`
 > و`lattice_realloc`.
 
-المستودع: `Sifr-Dev/Lattice` — والاسم البرمجي للحزمة هو `lattice`.
+المستودع `Sifr-Dev/Lattice`، والاسم البرمجي للحزمة هو `lattice`.
 
 ## ما هي وما ليست
 
@@ -41,6 +41,33 @@ Lattice مُخصِّص ذاكرة تعليمي من عائلة `malloc`: يبن�
   للإنتاج، ولا مكتبة ذات ABI مستقر.
 
 الواجهة البرمجية والتخطيط في مرحلة `0.x`؛ ولا يُوعَد بأي استقرار ثنائي.
+
+## البدء السريع
+
+</div>
+
+```sh
+git clone https://github.com/Sifr-Dev/Lattice.git
+cd Lattice
+make clean
+make CC=gcc test
+make CC=gcc sanitize
+```
+
+<div dir="rtl">
+
+ربط المكتبة بمستهلك خارجي بعد التثبيت في مسار مخصص:
+
+</div>
+
+```sh
+cc -std=c11 -I/tmp/lattice-package/usr/include \
+   consumer.c /tmp/lattice-package/usr/lib/liblattice.a -pthread -o consumer
+```
+
+<div dir="rtl">
+
+`-pthread` مطلوب لأن المكتبة تستخدم `pthread_mutex_t` داخليًا.
 
 ## القدرات الحالية
 
@@ -128,33 +155,6 @@ make uninstall
 ```
 
 <div dir="rtl">
-
-## البدء السريع
-
-</div>
-
-```sh
-git clone https://github.com/Sifr-Dev/Lattice.git
-cd Lattice
-make clean
-make CC=gcc test
-make CC=gcc sanitize
-```
-
-<div dir="rtl">
-
-ربط المكتبة بمستهلك خارجي بعد التثبيت في مسار مخصص:
-
-</div>
-
-```sh
-cc -std=c11 -I/tmp/lattice-package/usr/include \
-   consumer.c /tmp/lattice-package/usr/lib/liblattice.a -pthread -o consumer
-```
-
-<div dir="rtl">
-
-`-pthread` مطلوب لأن المكتبة تستخدم `pthread_mutex_t` داخليًا.
 
 ## الاستخدام
 
@@ -274,7 +274,7 @@ make tsan         يتطلب دعم ThreadSanitizer على المنصة
 
 ### نتائج التحقق
 
-شغّلت على جهازي (Linux x86-64، 7.3.6-zen1، GCC 16.2.1):
+شغّلت على عتاد القياس (Linux x86-64، 7.3.6-zen1، GCC 16.2.1):
 
 </div>
 
