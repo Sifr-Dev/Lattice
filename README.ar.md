@@ -49,9 +49,8 @@ Lattice مُخصِّص ذاكرة تعليمي من عائلة `malloc`: يبن�
 ```sh
 git clone https://github.com/Sifr-Dev/Lattice.git
 cd Lattice
-make clean
-make CC=gcc test
-make CC=gcc sanitize
+make
+make test
 ```
 
 <div dir="rtl">
