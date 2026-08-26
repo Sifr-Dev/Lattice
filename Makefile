@@ -51,6 +51,18 @@ build/tsan/%: src/malloc.c src/%.c src/lattice.h
 	@mkdir -p $(@D)
 	$(CC) $(COMMON_FLAGS) $(TSAN_FLAGS) src/malloc.c src/$*.c $(LDFLAGS) $(TSAN_FLAGS) -o $@
 
+build/bench_lattice: src/malloc.c src/bench.c src/lattice.h
+	@mkdir -p $(@D)
+	$(CC) $(COMMON_FLAGS) -DUSE_LATTICE src/malloc.c src/bench.c $(LDFLAGS) -o $@
+
+build/bench_libc: src/bench.c
+	@mkdir -p $(@D)
+	$(CC) $(COMMON_FLAGS) src/bench.c $(LDFLAGS) -o $@
+
+build/example: src/malloc.c examples/demo.c src/lattice.h
+	@mkdir -p $(@D)
+	$(CC) $(COMMON_FLAGS) src/malloc.c examples/demo.c $(LDFLAGS) -o $@
+
 test: $(BINS)
 	@set -eu; for test_bin in $(BINS); do \
 		echo "==> $$test_bin"; ./$$test_bin; \
@@ -78,6 +90,14 @@ tsan: $(TSAN_BINS)
 stress: build/stress_test
 	./build/stress_test
 
+bench: build/bench_lattice build/bench_libc
+	@set -eu; for bench_bin in build/bench_lattice build/bench_libc; do \
+		echo "==> $$bench_bin"; ./$$bench_bin; \
+	done
+
+example: build/example
+	./build/example
+
 invariant: build/test_invariants
 	./build/test_invariants
 
@@ -93,4 +113,4 @@ uninstall:
 clean:
 	rm -rf build
 
-.PHONY: all test asan ubsan sanitize tsan stress invariant clean install uninstall
+.PHONY: all test asan ubsan sanitize tsan stress bench example invariant clean install uninstall
