@@ -1,8 +1,16 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset=".github/banner-light.svg">
+    <img src=".github/banner-dark.svg" alt="Sifr" width="640">
+  </picture>
+</p>
+
 <div align="center">
 
 # Lattice
 
-**دراسة تعليمية لمُخصِّص ذاكرة يعتمد على قائمة الكتل الحرة في C11، وليست برنامجًا جاهزًا للإنتاج.**
+**دراسة لمُخصِّص ذاكرة بقائمة كتل حرة في C11. ليست برمجيات إنتاج.**
 
 <p>
   <img alt="C11" src="https://img.shields.io/badge/C-C11-00599c?style=for-the-badge&logo=c&logoColor=white&labelColor=1b1f27">
@@ -16,94 +24,32 @@
 
 <div dir="rtl">
 
-## نظرة عامة
+## ما هي
 
-Lattice مُخصِّص ذاكرة تعليمي من عائلة `malloc`: يبني كومة فوق `sbrk(2)` ويحتفظ
-بقائمة كتل حرة مرتّبة حسب العنوان، مع دمج ثنائي الاتجاه للكتل المتجاورة،
-ومحاذاة إلى حد `max_align_t`، وفحوص ثوابت (invariants) للكومة كاملة، وكشف تلف
-البيانات (corruption) عبر عمليات فرعية تنتهي بـ `SIGABRT` عند الخطأ.
+Lattice تطبيق تعليمي لعائلة `malloc`. يدير كومة متصلة فوق `sbrk(2)`، ويضع كل كتلة في قائمة واحدة مرتبة حسب العنوان، ويخصّص بأسلوب first-fit، ويقسّم الكتلة إذا كان الباقي كبيرًا بما يكفي ليصبح كتلة مستقلة، ويدمج الجارين عند التحرير، ويجعل `realloc` يقلّص في المكان أو يتوسّع داخل كتلة حرة تالية أو ينقل الحمولة.
 
-الهدف ليس منافسة مُخصِّص المكتبة القياسية، بل جعل قواعد المُخصِّص الداخلية
-صريحة وقابلة للاختبار: كيف تُقسَّم الكتلة، ومتى تُدمج، وكيف يُكتشف المؤشر
-الداخلي أو المكرَّر، وما الذي تفعله المدقّقات (sanitizers) عند تجاوز الحدود.
+الفكرة هي الوضوح. ترويسة الكتلة وترتيب القائمة وقاعدة التقسيم وقاعدة الدمج وشروط التحقق كلها في ملف C صغير واحد، مع اختبارات تمارسها. لا يستبدل المُخصِّص `malloc` في libc، ولا يدّعي أنه بديل عنها.
 
-> تُثبَّت المكتبة باسم `liblattice.a` خلف الترويسة العامة `lattice.h`، ونقاط
-> التخصيص هي `lattice_malloc` و`lattice_free` و`lattice_calloc`
-> و`lattice_realloc`.
+اقرأه إذا أردت معرفة كيف يُبنى مُخصِّص من عائلة `malloc`، وكيف تُعالَج المحاذاة والتجاوز السعوي، وكيف يُكشف تلف البيانات، وما تفعله أدوات التعقيم بكومة ليست كومة libc. هو دراسة: يفضّل الشيفرة الواضحة والثوابت القابلة للاختبار على الإنتاجية والكثافة والتحصين.
 
-المستودع `Sifr-Dev/Lattice`، والاسم البرمجي للحزمة هو `lattice`.
+## الواجهة
 
-## ما هي وما ليست
+الترويسة العامة هي `src/lattice.h`، والمكتبة هي `liblattice.a`.
 
-- **هي**: تطبيق مرجعي صغير لخوارزمية first-fit مع تقسيم الكتل، وقائمة حرة
-  مرتبة بالعنوان، وأدوات تحقّق يمكن تشغيلها في CI.
-- **ليست**: بديلًا مباشرًا عن `malloc` في المكتبة القياسية، ولا طبقة تصلح
-  للإنتاج، ولا مكتبة ذات ABI مستقر.
+| الرمز | السلوك |
+|---|---|
+| `void *lattice_malloc(size_t size)` | يعيد حمولة لا تقل عن `size` بايت، أو `NULL`. الحجم صفر يعيد `NULL`. تجاوز الحساب يعيد `NULL` مع `errno = ENOMEM`. |
+| `void lattice_free(void *pointer)` | يعيد الكتلة إلى القائمة الحرة ويدمجها مع الجارين. المؤشر `NULL` لا يفعل شيئًا. المؤشر غير الصالح يوقف العملية. |
+| `void *lattice_calloc(size_t count, size_t size)` | يفحص حاصل الضرب، ثم يخصّص ويصفّر الحمولة. يعيد `NULL` عند التجاوز أو فشل التخصيص. |
+| `void *lattice_realloc(void *pointer, size_t new_size)` | يقلّص في المكان، أو يتوسّع داخل كتلة حرة تالية، أو يخصّص وينسخ. المؤشر `NULL` يعني تخصيصًا جديدًا. الحجم صفر يحرّر ويعيد `NULL`. |
+| `void print_heap(void)` | يطبع وصفًا نصيًا للكومة. أداة تشخيص فقط. |
+| `int debug_validate_heap(void)` | فحص متزامن لثوابت الكومة كاملة. يعيد `0` إذا كانت صالحة و`-1` إذا لم تكن. |
+| `void *debug_heap_head(void)` | مؤشر خام إلى أول كتلة. يُستخدم فقط في تشخيص أحادي الخيط أثناء السكون. |
+| `void *debug_heap_base(void)` | مؤشر خام إلى قاعدة الكومة. القيد نفسه. |
 
-الواجهة البرمجية والتخطيط في مرحلة `0.x`؛ ولا يُوعَد بأي استقرار ثنائي.
+البنية `header_t` مكشوفة للتعليم ولاختبارات التلف، وليست ABI مستقرًا. يحتفظ كل بلوك مستخدم بالحجم المطلوب بدقة، ويحمل كل بلوك حر قيمة magic الحرة، وهذا ما يجعل الكشف المباشر عن التحرير المزدوج ممكنًا.
 
-## البدء السريع
-
-</div>
-
-```sh
-git clone https://github.com/Sifr-Dev/Lattice.git
-cd Lattice
-make
-make test
-```
-
-<div dir="rtl">
-
-ربط المكتبة بمستهلك خارجي بعد التثبيت في مسار مخصص:
-
-</div>
-
-```sh
-cc -std=c11 -I/tmp/lattice-package/usr/include \
-   consumer.c /tmp/lattice-package/usr/lib/liblattice.a -pthread -o consumer
-```
-
-<div dir="rtl">
-
-`-pthread` مطلوب لأن المكتبة تستخدم `pthread_mutex_t` داخليًا.
-
-## القدرات الحالية
-
-- **تخصيص first-fit مع تقسيم الكتل، ودمج في الاتجاهين، وتوسيع `realloc` داخل
-  كتلة حرة تالية.**
-  الدليل: `src/malloc.c`؛ ويشغّل `make CC=gcc test` مجموعة الاختبارات.
-- **كتل محاذاة وتتبّع للحجم المطلوب بدقة**، مع فحوص تجاوز سعوي ومسارات فشل
-  `ENOMEM` و`ENOTSUP`.
-  الدليل: `src/malloc.c` و`src/lattice.h` و`build/test_malloc`.
-- **فحوص ثوابت خام ومتزامنة** على الكومة كاملة.
-  الدليل: `src/test_invariants.c` و`build/test_invariants`.
-- **نموذج تفاضلي عشوائي حتمي** يقارن مع نموذج مرجعي عبر ثلاثة بذور و12,000
-  عملية لكل بذرة.
-  الدليل: `src/test_model.c` و`build/test_model`.
-- **اختبار ضغط تزامني**: ثمانية خيوط × 5,000 عملية حتمية، مع خيط يراقب
-  الثوابت العامة باستمرار.
-  الدليل: `src/test_threads.c` و`build/test_threads`.
-- **عمليات فرعية للتلف** تتطلب `SIGABRT` في حالات: التحرير المزدوج، و`realloc`
-  بعد التحرير، والمؤشر الداخلي أو الغريب، و`magic` خاطئ، وحجم خاطئ، ووصلة
-  تالية خاطئة، وحجم مطلوب خاطئ، وتلف أثناء التخصيص.
-  الدليل: `src/test_corruption.c` و`build/test_corruption`.
-- **مكتبة ثابتة وهدف تثبيت**، مع فحص لمستهلك خارجي بعد التثبيت.
-  الدليل: `make` يبني `build/liblattice.a`؛ و`tests/install-check.sh`.
-- **أهداف مدقّقات**: AddressSanitizer وUndefinedBehaviorSanitizer
-  وThreadSanitizer الاختياري.
-  الدليل: `make asan` و`make ubsan` و`make tsan` في `Makefile`.
-
-## المتطلبات
-
-- مُصرِّف يدعم C11 (اختُبر بـ GCC 16.2.1 وClang 23.1.5).
-- POSIX threads، و`fork`/`waitpid` لاختبارات التلف.
-- GNU Make، وأداة `ar` و`ranlib` لبناء المكتبة الثابتة.
-- نظام شبيه بـ POSIX؛ لا يوجد مسار Windows أصلي، و`sbrk` هو أساس الكومة.
-
-## التثبيت
-
-استنساخ وبناء:
+## البناء
 
 </div>
 
@@ -112,255 +58,138 @@ git clone https://github.com/Sifr-Dev/Lattice.git
 cd Lattice
 make clean
 make CC=gcc all
+make CC=gcc test
 ```
 
 <div dir="rtl">
 
-`make all` (وهو الهدف الافتراضي) ينتج:
+على هذا الجهاز (GCC 16.2.1، Linux x86-64) نجحت جميع برامج الاختبار السبعة. تحتوي المجموعة على 32 حالة مسمّاة: 31 حالة تتحقق من سلوك يجب أن يثبت، وحالة واحدة تسجّل حدًّا معروفًا في التحرير القديم. ينفّذ اختبار `test_adversarial` وحده 7,222 فحصًا ضمن 10 حالات. التفاصيل في [docs/verification.md](docs/verification.md).
 
-</div>
+تنجح إصدارات AddressSanitizer وUndefinedBehaviorSanitizer على المجموعة كاملة مع GCC 16.2.1 وClang 23.1.5، ولم تُصدر أي أداة تعقيم تشخيصًا. يتخطى AddressSanitizer حالة استنفاد مساحة العنوان لأن `RLIMIT_AS` يتعارض مع تخطيط الظل الخاص به، وتعمل الحالة في البناء العادي وبناء UBSan. لم يُشغَّل ThreadSanitizer.
 
-```text
-build/liblattice.a          المكتبة الثابتة
-build/test_malloc           اختبارات الوحدة والواجهة
-build/test_invariants       فحوص الثوابت
-build/test_model            النموذج التفاضلي
-build/test_threads          اختبار التزامن
-build/test_corruption       حالات التلف
-build/stress_test           اختبار ضغط حتمي
-```
+## مثال
 
-<div dir="rtl">
-
-تثبيت المكتبة والترويسة والترخيص:
-
-</div>
-
-```sh
-make DESTDIR=/tmp/lattice-package PREFIX=/usr install
-sh tests/install-check.sh
-```
-
-<div dir="rtl">
-
-المسارات الافتراضية عند عدم تمرير `PREFIX`: `/usr/local/lib/liblattice.a`
-و`/usr/local/include/lattice.h` و`/usr/local/share/licenses/lattice/LICENSE`.
-لإزالة ما ثُبِّت:
-
-</div>
-
-```sh
-make uninstall
-```
-
-<div dir="rtl">
-
-## الاستخدام
+البرنامج `examples/demo.c` يخصّص ثلاث كتل، ويحرّر الأخيرتين، ثم يوسّع الأولى داخل المساحة المدموجة:
 
 </div>
 
 ```c
-#include <lattice.h>
+#include "lattice.h"
+
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+
+static header_t *header_for(void *pointer)
+{
+    void *address = (unsigned char *)pointer - sizeof(header_t);
+
+    return address;
+}
 
 int main(void)
 {
-    char *buffer = lattice_malloc(64);
-    if (buffer == NULL) {
-        return 1;
-    }
+    char *first = lattice_malloc(64U);
+    char *middle = lattice_malloc(128U);
+    char *last = lattice_malloc(256U);
+    char *grown;
+    size_t middle_before;
+    int payload_intact = 1;
 
-    char *grown = lattice_realloc(buffer, 256);
-    if (grown == NULL) {
-        lattice_free(buffer);
+    if (first == NULL || middle == NULL || last == NULL) {
         return 1;
     }
+    memset(first, 'a', 64U);
+    memset(middle, 'b', 128U);
+    memset(last, 'c', 256U);
+    printf("allocated 64, 128 and 256 byte payloads\n");
+
+    middle_before = header_for(middle)->size;
+    lattice_free(last);
+    lattice_free(middle);
+    printf("freed the 256 and 128 byte blocks; the middle block grew from "
+           "%zu to %zu bytes\n",
+           middle_before, header_for(middle)->size);
+
+    grown = lattice_realloc(first, 512U);
+    if (grown == NULL) {
+        return 1;
+    }
+    for (size_t index = 0U; index < 64U; ++index) {
+        if (grown[index] != 'a') {
+            payload_intact = 0;
+        }
+    }
+    printf("realloc 64 -> 512 %s, first 64 bytes intact: %s\n",
+           grown == first ? "in place" : "moved",
+           payload_intact ? "yes" : "no");
+    printf("heap valid: %s\n",
+           debug_validate_heap() == 0 ? "yes" : "no");
 
     lattice_free(grown);
-    return 0;
+    return payload_intact ? 0 : 1;
 }
 ```
 
 <div dir="rtl">
 
-### واجهة `lattice.h`
-
-| الرمز | السلوك |
-|---|---|
-| `lattice_malloc(size_t)` | يعيد مؤشرًا إلى حمولة بحجم `size` على الأقل، أو `NULL`. الحجم صفر يعيد `NULL` عمدًا. |
-| `lattice_free(void *)` | يحرّر كتلة مخصَّصة سابقًا ويعيدها إلى القائمة الحرة. المؤشر `NULL` لا يفعل شيئًا. |
-| `lattice_calloc(count, size)` | يتحقق من تجاوز الضرب ثم يخصّص ويصفّر. أي فشل يعيد `NULL`. |
-| `lattice_realloc(void *, size_t)` | يوسّع داخل الكتلة أو يستوعب كتلة حرة تالية أو ينقل البيانات إلى كتلة أكبر. `NULL` + حجم يعني تخصيصًا جديدًا، وحجم صفر يحرّر ويعيد `NULL`. |
-| `print_heap(void)` | يطبع وصفًا نصيًا للكومة؛ أداة تشخيص. |
-| `debug_validate_heap(void)` | فحص متزامن للثوابت؛ `0` صالح و`-1` غير صالح. |
-| `debug_heap_head(void)` / `debug_heap_base(void)` | عرض خام غير متزامن، للاستخدام في تشخيص أحادي الخيط أثناء السكون فقط. |
-
-ملاحظات دلالية مقصودة:
-
-- `lattice_malloc(0)` يعيد `NULL` ولا يخصص كتلة صفرية.
-- الفشل في التخصيص يعيّن `errno` إلى `ENOMEM` عند تجاوز الحساب أو فشل `sbrk`.
-- إذا حرّك طرف برنامج آخر (`sbrk`) مؤشر نهاية الكومة بحيث لا تبقى الكتلة الجديدة
-  ملاصقة، يعيد المُخصِّص `NULL` ويضبط `errno = ENOTSUP` بدل ربط جوار زائف.
-- كشف التلف يوقف العملية عبر `abort()`؛ لا توجد محاولة تعافٍ.
-
-## المعمارية
-
-</div>
-
-```text
-src/malloc.c           تنفيذ المُخصِّص وواجهة lattice_* العامة
-src/lattice.h          الترويسة العامة المثبَّتة
-src/test_malloc.c      اختبارات الوحدة ودلالات الواجهة
-src/test_invariants.c  فحوص الكومة الخام والمتزامنة
-src/test_model.c       النموذج التفاضلي العشوائي
-src/test_threads.c     ضغط التزامن ومراقب الثوابت
-src/test_corruption.c  حالات التلف في عمليات فرعية
-src/stress_test.c      ضغط حتمي على 1,000 كتلة
-tests/install-check.sh فحص الترويسة والمكتبة بعد التثبيت
-Makefile               البناء والاختبار والمدقّقات والتثبيت والإزالة
-```
-
-<div dir="rtl">
-
-### البنية الداخلية
-
-- كل كتلة تبدأ بترويسة `header_t` تحتوي `size` (الحجم الكلي شاملًا الترويسة)،
-  و`requested` (الحجم المطلوب، صفر للكتلة الحرة)، و`next` (الكتلة التالية
-  الفيزيائية)، و`magic` للتمييز بين الحرة والمستخدمة.
-- الحجم الكلي يُقرَّب إلى مضاعفات `_Alignof(max_align_t)`، ويُفرض حد أدنى
-  `MIN_BLOCK_SIZE` حتى تبقى الكتلة قابلة للاستخدام بعد التحرير.
-- القائمة الحرة مرتبة حسب العنوان وتغطي `[heap_base, heap_end)` بالكامل، ما
-  يجعل الدمج مع الجار السابق واللاحق مباشرًا.
-- قفل عام واحد (`global_malloc_lock`) يحمي كل بيانات القائمة والكومة؛ لذلك
-  التخصيص والتحرير لا يتوسّعان أفقيًا.
-- `sbrk` حالة على مستوى العملية؛ لا يجوز خلط هذا المُخصِّص مع مُخصِّص آخر أو
-  وقت تشغيل يحرّك طرف البرنامج.
-
-## البناء والاختبار
+لبناء المثال وتشغيله:
 
 </div>
 
 ```sh
-make clean
-make CC=gcc all
-make CC=gcc test
-make CC=gcc asan
-make CC=gcc ubsan
-make CC=gcc sanitize
-make CC=clang all
-make CC=clang test
-make CC=clang sanitize
+make example
 ```
 
 <div dir="rtl">
 
-أهداف فردية مفيدة:
-
-</div>
-
-```sh
-make stress
-make invariant
-make tsan
-```
-
-```text
-make stress       build/stress_test فقط
-make invariant    build/test_invariants فقط
-make tsan         يتطلب دعم ThreadSanitizer على المنصة
-```
-
-<div dir="rtl">
-
-### نتائج التحقق
-
-شغّلت على عتاد القياس (Linux x86-64، 7.3.6-zen1، GCC 16.2.1):
+الخرج:
 
 </div>
 
 ```text
-$ make clean && make CC=gcc test
-==> build/test_malloc          نجاح
-==> build/test_invariants      نجاح
-==> build/test_model           نجاح (3 بذور × 12,000 عملية)
-==> build/test_threads         نجاح (8 خيوط × 5,000 عملية)
-==> build/test_corruption      نجاح (9 حالات تتطلب SIGABRT)
-==> build/stress_test          نجاح (1,000 كتلة)
-
-$ make CC=gcc sanitize         نجاح (ASan مع فحص التسريب + UBSan)
-$ sh tests/install-check.sh    نجاح
+allocated 64, 128 and 256 byte payloads
+freed the 256 and 128 byte blocks; the middle block grew from 160 to 448 bytes
+realloc 64 -> 512 in place, first 64 bytes intact: yes
+heap valid: yes
 ```
 
 <div dir="rtl">
 
-نجح بناء واختبار Clang أيضًا في جولة سابقة (Clang 23.1.5). وخريطة كل بند مقابل
-شيفرته واختباره، والبنية، في
-[docs/ENGINEERING.md](docs/ENGINEERING.md) (بالإنجليزية)، وبناء أدوات التعقيم
-والتثبيت في [docs/BUILDING.md](docs/BUILDING.md).
+## القياس مقابل libc
 
-## الأداء
+يُبنى الملف `src/bench.c` مرتين: مرة مع Lattice ومرة مع libc. الحمل العشوائي والبذرة نفسها في البنائين. يعمل كل حمل في خمس عمليات فرعية معزولة، والجدول يعرض الوسيط. الجهاز هو AMD Ryzen 7 7435HS بستة عشر معالجًا منطقيًا، وذاكرة 15 GiB، ونواة Linux 7.3.6-zen1، وglibc 2.44، وGCC 16.2.1.
 
-لا توجد قياسات أداء منشورة. التخصيص والتحرير بترتيب O(عدد الكتل)، والمشروع
-لا يقدّم أي وعد بإنتاجية عالية ولا يستهدف العمل على الأداء.
+| القياس | Lattice | libc |
+|---|---:|---:|
+| إنتاجية أزواج التخصيص والتحرير، 1,000,000 زوج، مجموعة من 256 كتلة | 0.736 مليون عملية/ث | 19.988 مليون عملية/ث |
+| الحمولة الحية بعد الحمل المختلط | 11,283,015 بايت | 11,283,015 بايت |
+| ذروة الكومة المحجوزة بعد الحمل المختلط | 13,081,008 بايت | 12,570,624 بايت |
+| ذروة نسبة غير المستخدم من الكومة المحجوزة | 37.6 بالمئة | 35.7 بالمئة |
+| الكومة المتبقية بعد تحرير الحمل المختلط | 13,081,008 بايت | 12,570,624 بايت |
+| نمو RSS خلال 1,000,000 عملية تناوب | 32 كيلوبايت | 96 كيلوبايت |
 
-## القيود
+ينجز libc أزواج تخصيص وتحرير في الثانية أكثر من Lattice بـ 27.2 مرة في هذا الحمل. كومة Lattice المحجوزة أكبر بنسبة 4.1 بالمئة بعد الحمل المختلط، وذروة نسبة غير المستخدم فيها أعلى بـ 1.9 نقطة مئوية. الحمولة الحية نفسها تتسع في المُخصِّصين.
 
-- قفل عام واحد؛ التوسّع مع الخيوط ضعيف، والتكلفة خطية في عدد الكتل.
-- الكومة لا تُعاد أبدًا إلى نظام التشغيل.
-- `sbrk` يغيّر حالة العملية كاملة، فلا تخلط المُخصِّص مع مُخصِّص آخر.
-- فحوص الترويسة أدوات تصحيح بأفضل جهد، وليست حدًا أمنيًا. قد تفلت مؤشرات
-  داخلية محاذاة أو تلف معقول للترويسة.
-- التلف المكتشف يوقف العملية فورًا ولا يمكن التعافي منه.
-- ليس آمنًا لإشارات غير متزامنة، ولا آمنًا بعد `fork` في عملية متعددة
-  الخيوط، ولا آمنًا ضد الإلغاء.
-- لا ترميز محصَّن لبيانات القائمة الحرة، ولا صفحات حماية، ولا حجر صحي، ولا
-  حماية من الاستخدام بعد التحرير.
-- دلالات الحجم صفر والمؤشر غير الصالح مقصودة وقد تختلف عن بعض مكتبات libc.
-- واجهة التطوير والتخطيط في `0.x`، ولا يُضمن استقرار ثنائي.
+تشمل نسبة غير المستخدم الترويسات وحشو المحاذاة والمساحة الحرة، وهي حد أعلى للتجزؤ الخارجي. الكومة المتبقية تساوي ذروة الكومة عند المُخصِّصين: لم يُعِد أي منهما ذاكرة الحمل المختلط إلى نظام التشغيل في هذا التشغيل. لا يستطيع Lattice إعادة الذاكرة بحكم التصميم. حلقة التناوب تحافظ على مجموعة ثابتة من 256 كتلة وتستقر عند المُخصِّصين، ونمو RSS المقاس صغير ولا يشير إلى تسريب.
+
+الحمل والخرج الخام وحدود القياس في [docs/benchmarks.md](docs/benchmarks.md). هذا جهاز واحد وlibc واحدة وخيط واحد ومصرِّف واحد، وليس ادعاء أداء قابلًا للنقل.
 
 ## ما لا يفعله
 
-لا يقدّم Lattice أوعية لكل خيط أو تصنيفات أحجام، ولا صفحات حماية أو حجرًا
-صحيًا، ولا يعيد الكومة إلى نظام التشغيل، ولا قياسًا قابلًا للتكرار مقابل
-مُخصِّص النظام، ولا ABI مستقرًا يتجاوز الواجهة التعليمية.
+- **لا يقدم أمانًا للخيوط يتجاوز قفلًا عامًا واحدًا.** كل نداء يتسلسل. لا توجد arenas لكل خيط، ولا ذاكرات محلية للخيط، ولا مسارات خالية من الأقفال.
+- **لا يقدم arenas أو أصناف أحجام أو حزمًا (bins).** التخصيص first-fit فوق قائمة واحدة مرتبة حسب العنوان، بتكلفة O(عدد الكتل) لكل نداء.
+- **لا يقدم تحصينًا.** لا صفحات حماية، ولا canaries، ولا مناطق حمراء، ولا ترميزًا للبيانات الوصفية، ولا حجرًا صحيًا، ولا كشفًا للاستخدام بعد التحرير، ولا مصادقة للمؤشرات. فحوص التلف أدوات تصحيح، وليست حدًا أمنيًا.
+- **لا يعيد الذاكرة.** الكومة لا تتقلص، و`sbrk` حالة على مستوى العملية.
+- **ليس بديلًا مباشرًا.** الرموز تبدأ بـ `lattice_`. لا يستبدل `malloc` في libc، ولا يتعايش مع مكوّن يحرّك طرف البرنامج.
+- **لا يقدم واجهات محاذاة خاصة.** لا يوجد `aligned_alloc` أو `posix_memalign` أو `memalign` أو `malloc_usable_size`.
+- **لا يضمن الأمان في الإشارات أو بعد fork أو عند الإلغاء.** ليس آمنًا داخل معالج إشارة، ولا في عملية فرعية بعد `fork` من عملية متعددة الخيوط، ولا في مسار تنظيف الإلغاء.
+- **لا يضمن ABI مستقرًا.** الترويسة والتخطيط في مرحلة `0.x` ويمكن أن يتغيرا.
 
-## استكشاف الأخطاء
-
-**ظهور رسالة `lattice: ...` ثم إنهاء العملية.** هذا مسار مقصود في
-`corruption_abort`: الفحص اكتشف تلفًا أو استخدامًا غير صالح (تحرير مزدوج،
-مؤشر غريب، `magic` خاطئ…). شغّل الحالة تحت AddressSanitizer أو جمع core dump
-لمعرفة موضع الكتابة الأولى.
-
-**`lattice_malloc` يعيد `NULL` مع `errno = ENOTSUP`.** طرف البرنامج تحرّك من
-جهة أخرى فلم تعد الكتلة الجديدة ملاصقة لنهاية الكومة. لا تخلط المُخصِّص مع
-`malloc` النظام أو مع مكتبة تحرّك `sbrk`.
-
-**`lattice_malloc` يعيد `NULL` مع `errno = ENOMEM`.** الحجم قريب من حدود
-`SIZE_MAX` ففشل الحساب السعوي. أما فشل `sbrk` نفسه فيعيد `NULL` دون أن يضبط
-`errno` بالضرورة؛ افحص الموضع الذي نفد فيه التوسيع.
-
-**`malloc(0)` يعيد `NULL`.** سلوك مقصود وليس عطلًا؛ لا تبنِ على أن الحجم صفر
-يعيد مؤشرًا فريدًا.
-
-**فشل البناء عند تبديل المُصرِّف.** بدّل بعد `make clean`، لأن الكائنات
-المبنية بـ GCC لا تُخلط مع كائنات Clang.
-
-**`-Werror` يوقف البناء على تحذير محوّل.** الأعلام مقصودة ومشدَّدة
-(`-Wconversion` و`-Wsign-conversion` وغيرهما)؛ صحّح النوع بدل إضعاف الأعلام.
-
-**`make tsan` يفشل على منصة لا تدعم ThreadSanitizer.** الهدف اختياري؛
-استخدم `make asan` و`make ubsan` كحد أدنى.
-
-**المستهلك لا يجد الرموز عند الربط.** أضف `-pthread` ومرّر `liblattice.a`
-صراحةً، وتأكد من تطابق `PREFIX`/`DESTDIR` مع مسار `-I` ومسار المكتبة.
-
-## روابط
-
-- [README بالإنجليزية](README.md)
-- [الترخيص MIT](LICENSE)
+القائمة الكاملة في [docs/limits.md](docs/limits.md). تصميم المُخصِّص في [docs/architecture.md](docs/architecture.md)، وتعليمات البناء وأدوات التعقيم في [docs/BUILDING.md](docs/BUILDING.md).
 
 ## الترخيص
 
-MIT؛ راجع [LICENSE](LICENSE).
-
+MIT. راجع [LICENSE](LICENSE).
 
 </div>
