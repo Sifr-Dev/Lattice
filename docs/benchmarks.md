@@ -94,6 +94,10 @@ The residual heap equal to the peak heap means neither allocator returned the mi
 
 The fixed-pool churn loop plateaus for both allocators. RSS growth is 32 KB for Lattice and 96 KB for libc, measured against a process baseline that is already above 1.5 MB in both cases. The growth is small and does not indicate a leak in either allocator. It measures allocator retention during steady reuse, not a growing live set.
 
+## Run-to-run variation
+
+The mixed results repeated exactly. RSS growth repeated at 32 KB and 96 KB, while the process baseline moved by a few tens of kilobytes. Throughput moved with host load. A repeat of the same binaries while `/proc/loadavg` reported 32.70 on 16 logical CPUs measured 0.488 Mops/s for Lattice and 17.437 Mops/s for libc. The base RSS in that repeat was 1,596 KB for Lattice and 1,880 KB for libc. The table records the quieter run. Use the throughput ratio as an order-of-magnitude result.
+
 ## Interpretation
 
 The throughput gap follows from the data structure. Lattice walks an address-ordered list of used and free blocks for every allocation and every free. In a 256-block pool, the first-fit scan sees hundreds of headers per call, and each header passes through the validation function. libc uses size-class bins and per-thread caches, so most calls touch a small number of chunks.

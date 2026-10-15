@@ -149,6 +149,8 @@ libc completes 27.2 times as many alloc/free pairs per second in this workload. 
 
 The unused share includes headers, alignment padding and free space, so it is an upper bound on external fragmentation. The residual heap equals the peak heap for both allocators: neither returned the mixed workload's memory to the operating system in this run. Lattice cannot return memory by design. The churn loop keeps a fixed 256-block pool and plateaus for both allocators; the measured RSS growth is small and does not indicate a leak.
 
+Throughput moves with host load. A repeat with load average 32.70 on 16 logical CPUs measured 0.488 Mops/s for Lattice and 17.437 Mops/s for libc. The mixed workload results and RSS growth did not change. The table records the quieter run.
+
 The workloads, raw output and measurement limits are in [docs/benchmarks.md](docs/benchmarks.md). This is one host, one libc, one thread and one compiler; it is not a portable performance claim.
 
 ## What it does not do
