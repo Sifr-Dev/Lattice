@@ -1,10 +1,4 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/banner-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset=".github/banner-light.svg">
-    <img src=".github/banner-dark.svg" alt="Sifr" width="640">
-  </picture>
-</p>
+<p align="center"><img src="assets/brand/product.svg" alt="Lattice" width="64" height="64"></p>
 
 <div align="center">
 
@@ -189,6 +183,8 @@ heap valid: yes
 - **لا يضمن ABI مستقرًا.** الترويسة والتخطيط في مرحلة `0.x` ويمكن أن يتغيرا.
 
 القائمة الكاملة في [docs/limits.md](docs/limits.md). تصميم المُخصِّص في [docs/architecture.md](docs/architecture.md)، وتعليمات البناء وأدوات التعقيم في [docs/BUILDING.md](docs/BUILDING.md).
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/lattice/">Lattice</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
 
 ## الترخيص
 

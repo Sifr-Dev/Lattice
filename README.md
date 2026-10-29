@@ -1,10 +1,4 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/banner-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset=".github/banner-light.svg">
-    <img src=".github/banner-dark.svg" alt="Sifr" width="640">
-  </picture>
-</p>
+<p align="center"><img src="assets/brand/product.svg" alt="Lattice" width="64" height="64"></p>
 
 # Lattice
 
@@ -165,6 +159,8 @@ The workloads, raw output and measurement limits are in [docs/benchmarks.md](doc
 - **A stable ABI.** The header and layout are `0.x` and can change.
 
 The full list is in [docs/limits.md](docs/limits.md). The allocator design is in [docs/architecture.md](docs/architecture.md), and the build and sanitizer instructions are in [docs/BUILDING.md](docs/BUILDING.md).
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/lattice/">Lattice</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
 
 ## License
 
