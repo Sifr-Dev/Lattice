@@ -1,5 +1,7 @@
 # Benchmarks
 
+**English** | [العربية](ar/benchmarks.md)
+
 Lattice is compared with the system allocator on the machine that built it. The comparison uses one source file, `src/bench.c`, compiled twice: once with `-DUSE_LATTICE` and linked to `src/malloc.c`, and once without the macro and linked to libc. The workload code, random seed, sizes and repetition count are identical in both binaries.
 
 ## Measurement machine

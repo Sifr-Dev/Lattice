@@ -184,6 +184,8 @@ heap valid: yes
 
 القائمة الكاملة في [docs/limits.md](docs/limits.md). تصميم المُخصِّص في [docs/architecture.md](docs/architecture.md)، وتعليمات البناء وأدوات التعقيم في [docs/BUILDING.md](docs/BUILDING.md).
 
+النسخ العربية من هذه الصفحات في [docs/ar/](docs/ar/architecture.md).
+
 <p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/lattice/">Lattice</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
 
 ## الترخيص

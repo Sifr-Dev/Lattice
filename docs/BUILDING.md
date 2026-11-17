@@ -1,5 +1,7 @@
 # Building and installing
 
+**English** | [العربية](ar/BUILDING.md)
+
 ## Requirements
 
 - A C11 compiler. The recorded builds use GCC 16.2.1 and Clang 23.1.5.

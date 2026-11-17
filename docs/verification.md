@@ -1,5 +1,7 @@
 # Verification
 
+**English** | [العربية](ar/verification.md)
+
 The suite is built by the `Makefile` and run with `make test`. Each executable returns non-zero on failure and prints one line per case. The commands below were run on the machine described in `docs/benchmarks.md`.
 
 ## Test inventory
