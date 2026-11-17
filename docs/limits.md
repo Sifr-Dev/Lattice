@@ -1,5 +1,7 @@
 # Limits
 
+**English** | [العربية](ar/limits.md)
+
 Lattice is a study. It is not production software, and it is not a drop-in replacement for the C library allocator. The design choices below are deliberate; they are also the reasons not to ship it in a program that needs throughput, isolation, or hardening.
 
 ## Thread safety

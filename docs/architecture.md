@@ -1,5 +1,7 @@
 # Architecture
 
+**English** | [العربية](ar/architecture.md)
+
 Lattice manages one contiguous heap that begins at the program break and grows only through `sbrk(2)`. Every byte from `heap_base` to `heap_end` belongs to exactly one block. Every block sits in a single address-ordered list, and that list contains used and free blocks together. The `next` field is the physical successor, not the next free block.
 
 The implementation is `src/malloc.c`. The installed header is `src/lattice.h`.
