@@ -81,6 +81,8 @@ Lattice مُخصِّص ذاكرة تعليمي من عائلة `malloc`: يبن�
 
 استنساخ وبناء:
 
+</div>
+
 ```sh
 git clone https://github.com/Sifr-Dev/Lattice.git
 cd Lattice
@@ -88,7 +90,11 @@ make clean
 make CC=gcc all
 ```
 
+<div dir="rtl">
+
 `make all` (وهو الهدف الافتراضي) ينتج:
+
+</div>
 
 ```text
 build/liblattice.a          المكتبة الثابتة
@@ -100,22 +106,34 @@ build/test_corruption       حالات التلف
 build/stress_test           اختبار ضغط حتمي
 ```
 
+<div dir="rtl">
+
 تثبيت المكتبة والترويسة والترخيص:
+
+</div>
 
 ```sh
 make DESTDIR=/tmp/lattice-package PREFIX=/usr install
 sh tests/install-check.sh
 ```
 
+<div dir="rtl">
+
 المسارات الافتراضية عند عدم تمرير `PREFIX`: `/usr/local/lib/liblattice.a`
 و`/usr/local/include/lattice.h` و`/usr/local/share/licenses/lattice/LICENSE`.
 لإزالة ما ثُبِّت:
+
+</div>
 
 ```sh
 make uninstall
 ```
 
+<div dir="rtl">
+
 ## البدء السريع
+
+</div>
 
 ```sh
 git clone https://github.com/Sifr-Dev/Lattice.git
@@ -125,16 +143,24 @@ make CC=gcc test
 make CC=gcc sanitize
 ```
 
+<div dir="rtl">
+
 ربط المكتبة بمستهلك خارجي بعد التثبيت في مسار مخصص:
+
+</div>
 
 ```sh
 cc -std=c11 -I/tmp/lattice-package/usr/include \
    consumer.c /tmp/lattice-package/usr/lib/liblattice.a -pthread -o consumer
 ```
 
+<div dir="rtl">
+
 `-pthread` مطلوب لأن المكتبة تستخدم `pthread_mutex_t` داخليًا.
 
 ## الاستخدام
+
+</div>
 
 ```c
 #include <lattice.h>
@@ -156,6 +182,8 @@ int main(void)
     return 0;
 }
 ```
+
+<div dir="rtl">
 
 ### واجهة `lattice.h`
 
@@ -179,6 +207,8 @@ int main(void)
 
 ## المعمارية
 
+</div>
+
 ```text
 src/malloc.c           تنفيذ المُخصِّص وواجهة lattice_* العامة
 src/lattice.h          الترويسة العامة المثبَّتة
@@ -191,6 +221,8 @@ src/stress_test.c      ضغط حتمي على 1,000 كتلة
 tests/install-check.sh فحص الترويسة والمكتبة بعد التثبيت
 Makefile               البناء والاختبار والمدقّقات والتثبيت والإزالة
 ```
+
+<div dir="rtl">
 
 ### البنية الداخلية
 
@@ -208,6 +240,8 @@ Makefile               البناء والاختبار والمدقّقات وا
 
 ## البناء والاختبار
 
+</div>
+
 ```sh
 make clean
 make CC=gcc all
@@ -220,7 +254,11 @@ make CC=clang test
 make CC=clang sanitize
 ```
 
+<div dir="rtl">
+
 أهداف فردية مفيدة:
+
+</div>
 
 ```sh
 make stress       # build/stress_test فقط
@@ -228,9 +266,13 @@ make invariant    # build/test_invariants فقط
 make tsan         # يتطلب دعم ThreadSanitizer على المنصة
 ```
 
+<div dir="rtl">
+
 ### نتائج التحقق
 
 نُفِّذت في 2026-11-29 على Linux x86-64 (7.3.6-zen1) بـ GCC 16.2.1:
+
+</div>
 
 ```text
 $ make clean && make CC=gcc test
@@ -244,6 +286,8 @@ $ make clean && make CC=gcc test
 $ make CC=gcc sanitize         نجاح (ASan مع فحص التسريب + UBSan)
 $ sh tests/install-check.sh    نجاح
 ```
+
+<div dir="rtl">
 
 نجح بناء واختبار Clang أيضًا في جولة سابقة (Clang 23.1.5)، ولم يُشغَّل
 ThreadSanitizer في هذه الجولة.
@@ -314,5 +358,6 @@ ThreadSanitizer في هذه الجولة.
 ## الترخيص
 
 MIT؛ راجع [LICENSE](LICENSE).
+
 
 </div>
