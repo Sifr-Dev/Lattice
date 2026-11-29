@@ -1,4 +1,4 @@
-#include "malloc.h"
+#include "lattice.h"
 
 #include <assert.h>
 #include <pthread.h>
@@ -85,13 +85,13 @@ static void *worker(void *argument)
             if (slot->pointer == NULL) {
                 slot->size = random_size(&random_state, MAX_PAYLOAD) + 1U;
                 slot->generation = operation + 1U;
-                slot->pointer = my_malloc(slot->size);
+                slot->pointer = lattice_malloc(slot->size);
                 assert(slot->pointer != NULL);
                 fill_slot(slot, thread);
             }
         } else if (choice < 60U) {
             if (slot->pointer != NULL) {
-                my_free(slot->pointer);
+                lattice_free(slot->pointer);
                 slot->pointer = NULL;
             }
         } else if (choice < 72U) {
@@ -100,7 +100,7 @@ static void *worker(void *argument)
                 size_t element_size = random_size(&random_state, 31U) + 1U;
 
                 slot->size = count * element_size;
-                slot->pointer = my_calloc(count, element_size);
+                slot->pointer = lattice_calloc(count, element_size);
                 assert(slot->pointer != NULL);
                 for (size_t index = 0U; index < slot->size; ++index) {
                     assert(((unsigned char *)slot->pointer)[index] == 0U);
@@ -112,7 +112,7 @@ static void *worker(void *argument)
             size_t old_size = slot->size;
             size_t new_size = random_size(&random_state, MAX_PAYLOAD) + 1U;
 
-            slot->pointer = my_realloc(slot->pointer, new_size);
+            slot->pointer = lattice_realloc(slot->pointer, new_size);
             assert(slot->pointer != NULL);
             slot->size = new_size;
             assert(memcmp(slot->pointer, slot->model,
@@ -126,7 +126,7 @@ static void *worker(void *argument)
 
         if (slot->pointer != NULL) {
             check_slot(slot);
-            my_free(slot->pointer);
+            lattice_free(slot->pointer);
             slot->pointer = NULL;
         }
     }
