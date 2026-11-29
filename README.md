@@ -129,7 +129,7 @@ project makes no throughput claim and is not intended for performance work.
 - Detected corruption aborts immediately; it is not recoverable.
 - Not async-signal-safe, fork-safe in a multithreaded process, or
   cancellation-safe.
-- No hardened freelist encoding, guard pages, quarantine or use-after-free
+- No hardened free-list metadata encoding, guard pages, quarantine or use-after-free
   protection.
 - The zero-size and invalid-pointer semantics are deliberate and need not match
   every libc.
