@@ -1,10 +1,6 @@
-<div align="center">
-
-<img src="assets/negative-mark.svg" alt="Negative" width="64">
-
 # Lattice
 
-**A study of a free-list allocator in C11 — explicitly not production software.**
+**A study of a free-list allocator in C11, explicitly not production software.**
 
 [![C](https://img.shields.io/badge/C-C11-00599c?style=for-the-badge&logo=c&logoColor=white&labelColor=1b1f27)](https://en.wikipedia.org/wiki/C11_(C_standard_revision))
 [![CI](https://github.com/Sifr-Dev/Lattice/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Lattice/actions/workflows/ci.yml)
@@ -12,113 +8,73 @@
 
 [English](README.md) | [العربية](README.ar.md)
 
-</div>
-
-> The library installs as `liblattice.a` behind the public header `lattice.h`,
-> and the allocation entry points are `lattice_malloc`, `lattice_free`,
-> `lattice_calloc` and `lattice_realloc`.
-
 ## What it is
 
-Lattice is an educational `malloc`-family allocator built on POSIX `sbrk(2)`
-and an address-ordered free list. It exists to make allocator invariants,
-coalescing, alignment, corruption detection and sanitizer behaviour explicit
-and testable. It is a study project, not a drop-in replacement for the C
-library allocator.
+Lattice is a teaching `malloc` in C11. It uses `sbrk(2)` and an address-ordered
+free list with first-fit allocation, block splitting and merging of neighbours.
+It exists to show allocator invariants, alignment, corruption detection and
+sanitizer behaviour in code you can read and test.
 
-## Current capabilities
+**It is not production software** and not a drop-in replacement for your C
+library. The library installs as `liblattice.a` behind the public header
+`lattice.h`, and the allocation entry points are `lattice_malloc`,
+`lattice_free`, `lattice_calloc` and `lattice_realloc`.
 
-- **First-fit allocation with splitting, bidirectional coalescing and
-  realloc growth into a free successor.**
-  Proof: `src/malloc.c`; `make CC=gcc test` runs the unit suite.
-- **Aligned blocks and exact requested-size tracking**, with overflow checks
-  and `ENOMEM`/`ENOTSUP` failure paths.
-  Proof: `src/malloc.c`, `src/lattice.h`,
-  `build/test_malloc` (`splitting and realloc NULL/zero semantics`).
-- **Raw and synchronized invariant checks** over the whole heap.
-  Proof: `src/test_invariants.c`,
-  `build/test_invariants` (`raw and synchronized invariants after each
-  transition: PASS`).
-- **Deterministic randomized differential model** against a reference model
-  across three seeds and 12,000 operations each.
-  Proof: `src/test_model.c`, `build/test_model`.
-- **Concurrency stress test**: eight threads × 5,000 deterministic operations,
-  with a thread continuously checking global invariants.
-  Proof: `src/test_threads.c`, `build/test_threads`.
-- **Corruption subprocesses** that require `SIGABRT` for double free, realloc
-  after free, interior/foreign pointers, bad magic, bad size, bad link, bad
-  requested size, and corruption during allocation.
-  Proof: `src/test_corruption.c`, `build/test_corruption`.
-- **Static library and install target**, with an installed-consumer check.
-  Proof: `make` builds `build/liblattice.a`; `tests/install-check.sh`.
-- **Sanitizer targets** for AddressSanitizer, UndefinedBehaviorSanitizer and
-  optional ThreadSanitizer.
-  Proof: `make asan`, `make ubsan`, `make tsan` in the `Makefile`.
+Requires a C11 compiler, GNU Make and a POSIX system (tested on Linux).
 
 ## Quick start
-
-Requirements: a C11 compiler, POSIX threads, `fork`/`waitpid` for the
-corruption tests, and GNU Make.
 
 ```sh
 git clone https://github.com/Sifr-Dev/Lattice.git
 cd Lattice
-make clean
-make CC=gcc all
-make CC=gcc test
-make CC=gcc asan
-make CC=gcc ubsan
-make CC=clang all
-make CC=clang test
-make CC=clang sanitize
+make
+make test
 ```
 
-Optional where ThreadSanitizer is supported:
+Sanitizer builds and installing the library are in
+[docs/BUILDING.md](docs/BUILDING.md).
 
-```sh
-make CC=gcc tsan
-```
+Main limits: one global lock, O(number of blocks) per call, memory is never
+returned to the OS, and `sbrk` is process-wide so do not mix it with another
+allocator. Corruption checks are debugging aids, not a security boundary.
 
-Link the static archive into a consumer:
+## Current capabilities
 
-```sh
-make DESTDIR=/tmp/lattice-package PREFIX=/usr install
-sh tests/install-check.sh
-```
+- **First-fit allocation with splitting, bidirectional coalescing and realloc
+  growth into a free successor.**
+- **Aligned blocks and exact requested-size tracking**, with overflow checks and
+  `ENOMEM`/`ENOTSUP` failure paths.
+- **Raw and synchronized invariant checks** over the whole heap.
+- **Deterministic randomized differential model** against a reference model
+  across three seeds and 12,000 operations each.
+- **Concurrency stress test**: eight threads times 5,000 deterministic
+  operations, with a thread continuously checking global invariants.
+- **Corruption subprocesses** that require `SIGABRT` for double free, realloc
+  after free, interior and foreign pointers, bad magic, bad size, bad link, bad
+  requested size, and corruption during allocation.
+- **Static library and install target**, with an installed-consumer check.
+- **Sanitizer targets** for AddressSanitizer, UndefinedBehaviorSanitizer and
+  optional ThreadSanitizer.
 
-The installed header is `lattice.h`; the allocation symbols are `lattice_*`.
-`make uninstall` removes the installed archive, header and licence.
+The code and test behind each item are listed in
+[docs/ENGINEERING.md](docs/ENGINEERING.md).
 
 ## Verification
 
-Executed on 2026-11-28 on Linux x86-64 with GCC 16.2.1:
+On my machine (Linux x86-64, GCC 16.2.1):
 
 ```sh
 make clean
 make CC=gcc test
 ```
 
-Observed: all six test executables passed — unit tests, raw/synchronized
-invariants, three deterministic model seeds (12,000 operations each),
-eight-thread concurrency stress, nine corruption cases requiring `SIGABRT`,
-and the deterministic 1,000-block stress test. `make CC=clang sanitize` also
-passed with Clang 23.1.5 (AddressSanitizer with leak checking and
-UndefinedBehaviorSanitizer). ThreadSanitizer was not run in this pass.
-
-## Architecture
-
-```text
-src/malloc.c        allocator implementation and public lattice_* API
-src/lattice.h       installed public header
-src/test_malloc.c   unit and API-semantics tests
-src/test_invariants.c  raw and synchronized heap invariants
-src/test_model.c    randomized differential model
-src/test_threads.c  concurrency stress and invariant observer
-src/test_corruption.c  forked corruption cases
-src/stress_test.c   deterministic 1,000-block stress
-tests/install-check.sh  installed-header and archive consumer check
-Makefile            build, test, sanitizer, install and uninstall targets
-```
+All six test executables passed: unit tests, raw and synchronized invariants,
+three deterministic model seeds with 12,000 operations each, the eight-thread
+concurrency stress, nine corruption cases requiring `SIGABRT`, and the
+deterministic 1,000-block stress test. `make CC=clang sanitize` also passed with
+Clang 23.1.5 (AddressSanitizer with leak checking and UndefinedBehaviorSanitizer).
+ThreadSanitizer was not run in this pass. The per-test detail and the
+architecture are in [docs/ENGINEERING.md](docs/ENGINEERING.md).
 
 ## Benchmarks
 
@@ -127,8 +83,7 @@ project makes no throughput claim and is not intended for performance work.
 
 ## Limitations
 
-- One global mutex; allocation and free scale poorly and are O(number of
-  blocks).
+- One global mutex; allocation and free scale poorly and are O(number of blocks).
 - The heap is never returned to the OS.
 - `sbrk` changes process-global state. Do not mix this allocator with another
   allocator or runtime that moves the program break.
@@ -137,20 +92,17 @@ project makes no throughput claim and is not intended for performance work.
 - Detected corruption aborts immediately; it is not recoverable.
 - Not async-signal-safe, fork-safe in a multithreaded process, or
   cancellation-safe.
-- No hardened free-list metadata encoding, guard pages, quarantine or use-after-free
-  protection.
+- No hardened free-list metadata encoding, guard pages, quarantine or
+  use-after-free protection.
 - The zero-size and invalid-pointer semantics are deliberate and need not match
   every libc.
-- Development API and layout are `0.x`; binary stability is not promised.
+- The development API and layout are `0.x`; binary stability is not promised.
 
-## Roadmap (NOT IMPLEMENTED)
+## What it does not do
 
-- Per-thread caches or size-class bins for a comparative study.
-- Guard pages and quarantine as an optional hardening experiment.
-- Heap return to the OS.
-- A reproducible benchmark against the system allocator with documented
-  hardware and workload.
-- A stable ABI beyond the educational one.
+Lattice does not provide per-thread caches or size-class bins, guard pages,
+quarantine, heap return to the OS, a reproducible benchmark against the system
+allocator, or a stable ABI beyond the educational one.
 
 ## License
 
