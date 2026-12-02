@@ -10,7 +10,8 @@ UBSAN_FLAGS := -fsanitize=undefined -fno-sanitize-recover=all \
 	-fno-omit-frame-pointer
 TSAN_FLAGS := -fsanitize=thread -fno-omit-frame-pointer
 
-TESTS := test_malloc test_invariants test_model test_threads test_corruption stress_test
+TESTS := test_malloc test_invariants test_model test_threads test_corruption \
+	test_adversarial stress_test
 TSAN_TESTS := test_malloc test_invariants test_model test_threads stress_test
 LIB := build/liblattice.a
 PREFIX ?= /usr/local
