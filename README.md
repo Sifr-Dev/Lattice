@@ -147,23 +147,6 @@ Throughput moves with host load. A repeat with load average 32.70 on 16 logical 
 
 The workloads, raw output and measurement limits are in [docs/benchmarks.md](docs/benchmarks.md). This is one host, one libc, one thread and one compiler; it is not a portable performance claim.
 
-## What it does not do
-
-- **Thread safety beyond one global mutex.** Every call serializes. There are no per-thread arenas, thread-local caches or lock-free paths.
-- **Arenas, size classes or bins.** Allocation is first fit over one address-ordered list, O(number of blocks) per call.
-- **Hardening.** No guard pages, canaries, red zones, metadata encoding, quarantine, use-after-free detection or pointer authentication. The corruption checks are debugging aids, not a security boundary.
-- **Memory return.** The heap never shrinks, and `sbrk` is process-global.
-- **Drop-in replacement.** The symbols are `lattice_*`. Lattice does not interpose on libc `malloc` and does not coexist with a component that moves the program break.
-- **Aligned allocation APIs.** There is no `aligned_alloc`, `posix_memalign`, `memalign` or `malloc_usable_size`.
-- **Async-signal, fork or cancellation safety.** It is not safe in a signal handler, in a `fork` child of a multithreaded process, or in a cancellation cleanup path.
-- **A stable ABI.** The header and layout are `0.x` and can change.
-
-The full list is in [docs/limits.md](docs/limits.md). The allocator design is in [docs/architecture.md](docs/architecture.md), and the build and sanitizer instructions are in [docs/BUILDING.md](docs/BUILDING.md).
-
-The Arabic editions of these pages are under [docs/ar/](docs/ar/architecture.md).
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/lattice/">Lattice</a> · part of <a href="https://sifr.is-a.dev">Sifr</a> · <a href="assets/brand/README.md">Brand assets</a></sub></p>
-
 ## License
 
 MIT. See [LICENSE](LICENSE).

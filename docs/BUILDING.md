@@ -38,7 +38,7 @@ This builds `build/bench_lattice` and `build/bench_libc` from the same `src/benc
 
 ## Test detail
 
-The case inventory, the sanitizer results and the install check are in [verification.md](verification.md). The allocator design is in [architecture.md](architecture.md), and the production limits are in [limits.md](limits.md).
+The case inventory, the sanitizer results and the install check are in [verification.md](verification.md). The allocator design is in [architecture.md](architecture.md), and the production limits are in .
 
 ## Install
 
