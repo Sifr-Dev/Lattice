@@ -105,9 +105,3 @@ The mixed results repeated exactly. RSS growth repeated at 32 KB and 96 KB, whil
 The throughput gap follows from the data structure. Lattice walks an address-ordered list of used and free blocks for every allocation and every free. In a 256-block pool, the first-fit scan sees hundreds of headers per call, and each header passes through the validation function. libc uses size-class bins and per-thread caches, so most calls touch a small number of chunks.
 
 The footprint result is closer because both allocators must hold the same 11.3 MB of live payload. Lattice pays a 32-byte header per block plus alignment padding, and its first-fit placement leaves more unusable space after the free-every-third phase. The measured difference is 510,384 bytes, or 4.1 percent of libc's footprint.
-
-## Limits
-
-This is one host, one libc, one compiler and one thread. It does not establish behavior under concurrency, on another architecture, with transparent huge pages, under memory pressure, or with a different glibc tuning. The program break is a virtual commitment, not resident memory; RSS is resident but includes the binary, libc, stacks and page granularity. The benchmark does not use hardware performance counters and does not separate allocator time from the memory touches in each step.
-
-The full set of measurement caveats is in `docs/limits.md`.

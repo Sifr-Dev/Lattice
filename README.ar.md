@@ -171,23 +171,6 @@ heap valid: yes
 
 الحمل والخرج الخام وحدود القياس في [docs/benchmarks.md](docs/benchmarks.md). هذا جهاز واحد وlibc واحدة وخيط واحد ومصرِّف واحد، وليس ادعاء أداء قابلًا للنقل.
 
-## ما لا يفعله
-
-- **لا يقدم أمانًا للخيوط يتجاوز قفلًا عامًا واحدًا.** كل نداء يتسلسل. لا توجد arenas لكل خيط، ولا ذاكرات محلية للخيط، ولا مسارات خالية من الأقفال.
-- **لا يقدم arenas أو أصناف أحجام أو حزمًا (bins).** التخصيص first-fit فوق قائمة واحدة مرتبة حسب العنوان، بتكلفة O(عدد الكتل) لكل نداء.
-- **لا يقدم تحصينًا.** لا صفحات حماية، ولا canaries، ولا مناطق حمراء، ولا ترميزًا للبيانات الوصفية، ولا حجرًا صحيًا، ولا كشفًا للاستخدام بعد التحرير، ولا مصادقة للمؤشرات. فحوص التلف أدوات تصحيح، وليست حدًا أمنيًا.
-- **لا يعيد الذاكرة.** الكومة لا تتقلص، و`sbrk` حالة على مستوى العملية.
-- **ليس بديلًا مباشرًا.** الرموز تبدأ بـ `lattice_`. لا يستبدل `malloc` في libc، ولا يتعايش مع مكوّن يحرّك طرف البرنامج.
-- **لا يقدم واجهات محاذاة خاصة.** لا يوجد `aligned_alloc` أو `posix_memalign` أو `memalign` أو `malloc_usable_size`.
-- **لا يضمن الأمان في الإشارات أو بعد fork أو عند الإلغاء.** ليس آمنًا داخل معالج إشارة، ولا في عملية فرعية بعد `fork` من عملية متعددة الخيوط، ولا في مسار تنظيف الإلغاء.
-- **لا يضمن ABI مستقرًا.** الترويسة والتخطيط في مرحلة `0.x` ويمكن أن يتغيرا.
-
-القائمة الكاملة في [docs/limits.md](docs/limits.md). تصميم المُخصِّص في [docs/architecture.md](docs/architecture.md)، وتعليمات البناء وأدوات التعقيم في [docs/BUILDING.md](docs/BUILDING.md).
-
-النسخ العربية من هذه الصفحات في [docs/ar/](docs/ar/architecture.md).
-
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/lattice/">Lattice</a> · part of <a href="https://sifr.is-a.dev">Sifr</a> · <a href="assets/brand/README.md">Brand assets</a></sub></p>
-
 ## الترخيص
 
 MIT. راجع [LICENSE](LICENSE).

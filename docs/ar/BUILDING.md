@@ -40,7 +40,7 @@ make bench
 
 ## تفاصيل الاختبار
 
-جرد الحالات ونتائج أدوات التعقيم وفحص التثبيت في [verification.md](verification.md). وتصميم المخصِّص في [architecture.md](architecture.md)، والحدود الإنتاجية في [limits.md](limits.md).
+جرد الحالات ونتائج أدوات التعقيم وفحص التثبيت في [verification.md](verification.md). وتصميم المخصِّص في [architecture.md](architecture.md)، والحدود الإنتاجية في .
 
 ## التثبيت
 
