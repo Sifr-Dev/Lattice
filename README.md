@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/brand/product.svg" alt="Lattice" width="64" height="64"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Sifr-Dev/lattice/main/.github/banner.svg" alt="Lattice" width="72" height="72"></p>
 
 # Lattice
 
